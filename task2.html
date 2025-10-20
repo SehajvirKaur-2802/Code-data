@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skill Matcher Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Open Sans", sans-serif;
+      color: #111827;
+      background-color: #F3F4F6;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+    a { text-decoration: none; color: inherit; }
+    
+    .sidebar {
+      width: 240px;
+      background-color: #1E3A8A;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1rem;
+      z-index: 2;
+    }
+    .sidebar h2 { margin-bottom: 2rem; font-size: 1.5rem; }
+    .sidebar a {
+      padding: 0.75rem 0.5rem;
+      border-radius: 0.375rem;
+      margin-bottom: 0.5rem;
+      display: block;
+      transition: background 0.3s;
+    }
+    .sidebar a:hover, .sidebar a.active {
+      background-color: #2563EB;
+    }
+    
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .topbar {
+      height: 60px;
+      background-color: #2563EB;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      z-index: 2;
+    }
+    .topbar .user-info { font-size: 0.9rem; }
+    
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem;
+      position: relative;
+      z-index: 2;
+    }
+    
+    /* Decorative background blobs / shapes */
+    .bg-blob {
+      position: absolute;
+      top: -150px;
+      right: -150px;
+      width: 600px;
+      height: 600px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.15;
+      animation: blob-float 20s infinite;
+    }
+    @keyframes blob-float {
+      0% { transform: translate(0,0) scale(1); }
+      50% { transform: translate(-20px, 10px) scale(1.05); }
+      100% { transform: translate(0,0) scale(1); }
+    }
+    
+    .section {
+      display: none;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: white;
+      border-radius: 0.5rem;
+      padding: 1.5rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+    .card h3 { font-size: 1.25rem; margin-bottom: 0.75rem; color: #1E3A8A; }
+    .card p { color: #4B5563; }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 2rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.75rem;
+      border-bottom: 1px solid #E5E7EB;
+    }
+    th {
+      background: #E5E7EB;
+      color: #1E3A8A;
+    }
+    tbody tr {
+      transition: background-color 0.2s ease;
+    }
+    tbody tr:hover {
+      background-color: #F9FAFB;
+    }
+    
+    .btn {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      background-color: #10B981;
+      color: white;
+      border: none;
+      border-radius: 0.375rem;
+      font-weight: 600;
+      transition: background-color 0.3s;
+      cursor: pointer;
+    }
+    .btn:hover { background-color: #059669; }
+    
+    .upload-section {
+      background: white;
+      padding: 2rem;
+      border-radius: 0.5rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .upload-section input[type="file"] { margin-bottom: 1rem; }
+    
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      body { flex-direction: column; }
+      .topbar { position: fixed; width: 100%; z-index: 10; }
+      .main { margin-top: 60px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <h2>SkillMatcher</h2>
+    <a href="#" class="active" onclick="showSection('dashboard')">Dashboard</a>
+    <a href="#" onclick="showSection('upload')">Upload Resume</a>
+    <a href="#" onclick="showSection('matches')">Job Matches</a>
+    <a href="#" onclick="showSection('trends')">Trending Skills</a>
+    <a href="#" onclick="showSection('skills')">Recommended Skills</a>
+  </div>
+  
+  <div class="main">
+    <div class="topbar">
+      <div class="logo">SkillMatcher</div>
+      <div class="user-info">Hello Sehajvir | <a href="#">Logout</a></div>
+    </div>
+    
+    <svg class="bg-blob" viewBox="0 0 600 600" xmlns="http://www.w3.org/2000/svg">
+      <g transform="translate(300,300)">
+        <path d="M120,-160C155,-118,183,-70,193,-16C203,38,194,104,158,145C122,186,60,203,4,198C-52,193,-104,167,-141,127C-178,87,-200,34,-196,-20C-193,-73,-164,-125,-120,-160Z"
+              fill="#2563EB" />
+      </g>
+    </svg>
+    
+    <div class="content">
+      <!-- Dashboard -->
+      <div id="dashboard" class="section">
+        <div class="card-grid">
+          <div class="card">
+            <h3>Total Skills Extracted</h3>
+            <p id="card-skills">0 skills</p>
+          </div>
+          <div class="card">
+            <h3>Matched Jobs</h3>
+            <p id="card-matches">0 roles suggested</p>
+          </div>
+          <div class="card">
+            <h3>Trending Skills</h3>
+            <p>Based on CS / Data Science</p>
+          </div>
+          <div class="card">
+            <h3>Recommended Skills</h3>
+            <p>--</p>
+          </div>
+        </div>
+        <h2>Matched Jobs Snapshot</h2>
+        <table>
+          <thead>
+            <tr><th>Role</th><th>Match %</th><th>Gap</th></tr>
+          </thead>
+          <tbody id="matches-table-body"></tbody>
+        </table>
+      </div>
+      
+      <!-- Upload Resume -->
+      <div id="upload" class="section">
+        <div class="upload-section">
+          <h2>Upload Your Resume / CV</h2>
+          <input type="file" id="resumeFile" />
+          <br/>
+          <button class="btn" onclick="uploadResume()">Upload & Analyze</button>
+        </div>
+      </div>
+      
+      <!-- Job Matches -->
+      <div id="matches" class="section">
+        <h2>Job Matches</h2>
+        <table>
+          <thead><tr><th>Role</th><th>Match %</th><th>Action</th></tr></thead>
+          <tbody id="matches-list"></tbody>
+        </table>
+      </div>
+      
+      <!-- Trending Skills -->
+      <div id="trends" class="section">
+        <h2>Trending Skills in CS / Data Science</h2>
+        <canvas id="skillTrendChart" width="400" height="200"></canvas>
+      </div>
+      
+      <!-- Recommended Skills -->
+      <div id="skills" class="section">
+        <h2>Recommended Skills to Learn</h2>
+        <ul id="recommend-list"></ul>
+      </div>
+    </div>
+  </div>
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.umd.min.js"></script>
+  <script>
+    // Realistic “trending skills in CS / Data Science” data (approx)
+    // Based on industry reports: Python, ML/AI, Cloud, SQL, Data Visualization, Big Data, etc.
+    const trendingSkillsData = {
+      labels: ['Python', 'Machine Learning / AI', 'Cloud Computing', 'Data Visualization', 'SQL & Databases', 'Big Data / Spark'],
+      values: [90, 75, 65, 60, 70, 50]
+    };
+
+    // Dummy data for simulation
+    const dummyAnalysis = {
+      totalSkills: 14,
+      matchedJobs: [
+        { role: 'Data Engineer', match: '80%', gap: 2 },
+        { role: 'ML Engineer', match: '68%', gap: 4 },
+        { role: 'Business Analyst', match: '72%', gap: 3 }
+      ],
+      recommendedSkills: ['Data Visualization', 'Cloud Concepts', 'Machine Learning']
+    };
+
+    function showSection(id) {
+      const all = document.querySelectorAll('.section');
+      all.forEach(sec => {
+        sec.classList.remove('visible');
+        sec.style.display = 'none';
+      });
+      const sel = document.getElementById(id);
+      if (sel) {
+        sel.style.display = 'block';
+        setTimeout(() => sel.classList.add('visible'), 10);
+      }
+      document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+      const link = document.querySelector('.sidebar a[onclick*="' + id + '"]');
+      if (link) link.classList.add('active');
+      if (id === 'trends') {
+        setTimeout(() => {
+          renderSkillTrendChart();
+        }, 50);
+      }
+    }
+
+    function uploadResume() {
+      const fi = document.getElementById('resumeFile');
+      if (!fi.files.length) {
+        alert("Please select a file");
+        return;
+      }
+      alert("Uploading & analyzing...");
+      setTimeout(() => {
+        applyAnalysis(dummyAnalysis);
+        showSection('dashboard');
+      }, 800);
+    }
+
+    function applyAnalysis(analysis) {
+      document.getElementById('card-skills').innerText = analysis.totalSkills + ' skills';
+      document.getElementById('card-matches').innerText = analysis.matchedJobs.length + ' roles suggested';
+      const body = document.getElementById('matches-table-body');
+      body.innerHTML = '';
+      analysis.matchedJobs.forEach(job => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${job.role}</td><td>${job.match}</td><td>${job.gap} missing</td>`;
+        body.appendChild(tr);
+      });
+      const ml = document.getElementById('matches-list');
+      ml.innerHTML = '';
+      analysis.matchedJobs.forEach(job => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${job.role}</td><td>${job.match}</td><td><button class="btn">Details</button></td>`;
+        ml.appendChild(tr);
+      });
+      const rec = document.getElementById('recommend-list');
+      rec.innerHTML = '';
+      analysis.recommendedSkills.forEach(s => {
+        const li = document.createElement('li');
+        li.innerText = s;
+        rec.appendChild(li);
+      });
+    }
+
+    function renderSkillTrendChart() {
+      const ctx = document.getElementById('skillTrendChart').getContext('2d');
+      const existing = Chart.getChart("skillTrendChart");
+      if (existing) existing.destroy();
+      window.skillTrendChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: trendingSkillsData.labels,
+          datasets: [{
+            label: 'Relative Demand (%)',
+            data: trendingSkillsData.values,
+            backgroundColor: trendingSkillsData.labels.map((_, i) => {
+              // color gradient
+              return `hsl(${200 - i * 15}, 70%, 50%)`;
+            }),
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          animation: {
+            duration: 1000,
+            easing: 'easeInOutQuad'
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100
+            }
+          },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y + '%'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      showSection('dashboard');
+    });
+
+  </script>
+</body>
+</html>
+
+
+
+                      
